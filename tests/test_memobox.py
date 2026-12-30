@@ -317,6 +317,36 @@ def test_curate_duplicates_and_merge(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert store.open_mail("task-2").status == "archived"
 
 
+@pytest.mark.parametrize(
+    ("ids", "tags", "participants"),
+    [
+        (["task-1", "task-2"], ["shared", "extra", "one", "merged", "two"], ["Ari", "Bo", "Cy"]),
+        (["task-2", "task-1"], ["shared", "extra", "two", "one", "merged"], ["Cy", "Bo", "Ari"]),
+        (["task-1", "task-2", "task-1"], ["shared", "extra", "one", "merged", "two"], ["Ari", "Bo", "Cy"]),
+    ],
+)
+def test_curate_merge_preserves_tag_and_participant_order(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    ids: list[str],
+    tags: list[str],
+    participants: list[str],
+) -> None:
+    store = JsonMemoBoxStore(tmp_path / "project")
+    store.add_mail(make_mail(1, tags=["one", "merged", "shared"], participants=["Ari", "Bo"]))
+    store.add_mail(make_mail(2, tags=["two", "shared"], participants=["Cy", "Bo"]))
+    args = [
+        "--store", str(store.root), "curate", "merge", *ids,
+        "--subject", "Combined", "--summary", "Two related tasks", "--tags", "shared,extra,shared",
+    ]
+
+    assert main(args) == 0
+    merged_id = capsys.readouterr().out.strip()
+    for record in (store.open_mail(merged_id), store.get_index_entry(merged_id)):
+        assert record.tags == tags
+        assert record.participants == participants
+
+
 @pytest.mark.parametrize("deadline", [None, "2028-03-01", "2028-03-01T09:30:00+05:30"])
 def test_curate_merge_review_deadline(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], deadline: str | None
