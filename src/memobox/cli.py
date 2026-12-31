@@ -376,7 +376,7 @@ def parse_csv(value: str) -> list[str]:
 
 
 def default_global_store() -> str:
-    return os.environ.get("MEMOBOX_GLOBAL_STORE", "~/.memobox-global")
+    return os.environ.get("MEMOBOX_GLOBAL_STORE") or "~/.memobox-global"
 
 
 def dedupe(items: Any) -> list[Any]:

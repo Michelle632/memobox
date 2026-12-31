@@ -260,6 +260,37 @@ def test_file_protocol_lists_directory_without_judging_relevance(tmp_path: Path)
     assert all("decisions" not in entry for entry in entries)
 
 
+@pytest.mark.parametrize(
+    "setting, override, expected",
+    [
+        (None, False, ".memobox-global"),
+        ("", False, ".memobox-global"),
+        ("custom", False, "custom"),
+        ("custom", True, "explicit"),
+    ],
+)
+def test_promote_global_store_precedence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    setting: str | None, override: bool, expected: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    if setting is None:
+        monkeypatch.delenv("MEMOBOX_GLOBAL_STORE", raising=False)
+    else:
+        monkeypatch.setenv("MEMOBOX_GLOBAL_STORE", setting)
+    store = JsonMemoBoxStore(tmp_path / "project")
+    store.add_mail(make_mail(1))
+    args = ["--store", str(store.root), "promote", "task-1", "--json"]
+    if override:
+        args.extend(["--global-store", "explicit"])
+
+    assert main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["global_store"] == str((tmp_path / expected).resolve())
+
+
 def test_promote_copies_project_memory_to_global_store(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     project_store = JsonMemoBoxStore(tmp_path / "project")
     global_store_dir = tmp_path / "global"
