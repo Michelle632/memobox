@@ -347,6 +347,41 @@ def test_curate_merge_preserves_tag_and_participant_order(
         assert record.participants == participants
 
 
+@pytest.mark.parametrize(
+    ("ids", "decisions", "actions", "risks"),
+    [
+        (["task-1", "task-2"], ["hold", "ship", "Ship"], ["review", "hold", "Review"], ["low", "hold", "LOW"]),
+        (["task-2", "task-1"], ["Ship", "hold", "ship"], ["hold", "Review", "review"], ["LOW", "hold", "low"]),
+    ],
+)
+def test_curate_merge_deduplicates_each_list_in_source_order(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    ids: list[str],
+    decisions: list[str],
+    actions: list[str],
+    risks: list[str],
+) -> None:
+    store = JsonMemoBoxStore(tmp_path / "project")
+    store.add_mail(make_mail(
+        1, decisions=["hold", "ship", "hold"], next_actions=["review", "hold", "review"],
+        risks=["low", "hold", "low"],
+    ))
+    store.add_mail(make_mail(
+        2, decisions=["Ship", "hold"], next_actions=["hold", "Review"], risks=["LOW", "hold"],
+    ))
+    args = [
+        "--store", str(store.root), "curate", "merge", *ids,
+        "--subject", "Combined", "--summary", "Two related tasks",
+    ]
+
+    assert main(args) == 0
+    merged = store.open_mail(capsys.readouterr().out.strip())
+    assert merged.decisions == decisions
+    assert merged.next_actions == actions
+    assert merged.risks == risks
+
+
 @pytest.mark.parametrize("deadline", [None, "2028-03-01", "2028-03-01T09:30:00+05:30"])
 def test_curate_merge_review_deadline(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], deadline: str | None
