@@ -228,9 +228,22 @@ memobox --store .memobox write \
   --body "Verified the failure with a concurrent write reproduction and the fix with regression tests." \
   --decision "Treat mail bodies as durable records and keep index updates consistent." \
   --artifact "file:src/memobox/store.py" \
+  --artifact "url:https://example.invalid:8443/demo" \
   --source-ref "memobox:<reused-memory-id>" \
+  --source-ref "ticket:team:12" \
   --json
 ```
+
+重复使用 `--artifact KIND:URI` 和 `--source-ref KIND:REF` 可添加多条记录。只有第一个冒号用于分隔类型和值。上例生成的字段如下：
+
+| 列表 | `kind` | 值 |
+| --- | --- | --- |
+| `artifacts` | `file` | `uri` = `src/memobox/store.py` |
+| `artifacts` | `url` | `uri` = `https://example.invalid:8443/demo` |
+| `source_refs` | `memobox` | `ref` = `<reused-memory-id>` |
+| `source_refs` | `ticket` | `ref` = `team:12` |
+
+类型和值都必须包含非空白字符。两个选项都会拒绝 `"demo"`（缺少冒号）、`":demo"`（类型为空）和 `"ticket:   "`（值只有空格）。
 
 完整的两周 dogfood 流程、运行记录字段、指标定义和验收门槛见 [docs/dogfooding.md](docs/dogfooding.md)。
 

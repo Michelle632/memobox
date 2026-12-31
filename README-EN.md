@@ -226,9 +226,22 @@ memobox --store .memobox write \
   --body "Verified the failure with a concurrent write reproduction and the fix with regression tests." \
   --decision "Treat mail bodies as durable records and keep index updates consistent." \
   --artifact "file:src/memobox/store.py" \
+  --artifact "url:https://example.invalid:8443/demo" \
   --source-ref "memobox:<reused-memory-id>" \
+  --source-ref "ticket:team:12" \
   --json
 ```
+
+Repeat `--artifact KIND:URI` and `--source-ref KIND:REF` to add multiple entries. Only the first colon separates the kind from the value. The example produces these fields:
+
+| List | `kind` | Value |
+| --- | --- | --- |
+| `artifacts` | `file` | `uri` = `src/memobox/store.py` |
+| `artifacts` | `url` | `uri` = `https://example.invalid:8443/demo` |
+| `source_refs` | `memobox` | `ref` = `<reused-memory-id>` |
+| `source_refs` | `ticket` | `ref` = `team:12` |
+
+Both parts must contain non-whitespace characters. Both options reject `"demo"` (missing colon), `":demo"` (empty kind) and `"ticket:   "` (blank value).
 
 See [docs/dogfooding.md](docs/dogfooding.md) for the two-week process, run-log fields, metric definitions, and acceptance gates.
 
