@@ -281,6 +281,39 @@ def test_promote_copies_project_memory_to_global_store(tmp_path: Path, capsys: p
     assert project_store.open_mail("task-1").status == "archived"
 
 
+@pytest.mark.parametrize("with_raw", [False, True])
+@pytest.mark.parametrize("archive_source", [False, True])
+def test_promote_options_are_independent(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    with_raw: bool,
+    archive_source: bool,
+) -> None:
+    project_store = JsonMemoBoxStore(tmp_path / "project")
+    global_store = JsonMemoBoxStore(tmp_path / "global")
+    trace = [{"event": "evidence"}]
+    project_store.add_mail(make_mail(1), raw_trace=trace)
+    args = [
+        "--store", str(project_store.root), "promote", "task-1",
+        "--global-store", str(global_store.root), "--json",
+    ]
+    if with_raw:
+        args.append("--with-raw")
+    if archive_source:
+        args.append("--archive-source")
+
+    assert main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    promoted = global_store.open_mail(payload["promoted_id"])
+    assert promoted.status == "inbox"
+    assert global_store.trace_path(promoted.id).exists() is with_raw
+    assert global_store.open_raw_trace(promoted.id) == (trace if with_raw else [])
+    assert project_store.open_raw_trace("task-1") == trace
+    source = project_store.open_mail("task-1")
+    assert source.status == ("archived" if archive_source else "inbox")
+    assert payload["archived_source"] is (source.status == "archived")
+
+
 def test_curate_duplicates_and_merge(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     store = JsonMemoBoxStore(tmp_path / "project")
     store.add_mail(make_mail(1, subject="Duplicate memory", tags=["one"], decisions=["A"]))
