@@ -168,6 +168,25 @@ memobox --store .memobox write \
   --decision "Directory reads must never open raw traces by default."
 ```
 
+To attach optional evidence, save these fictional lines as `trace.txt` (UTF-8) and append `--raw-trace-file trace.txt` to the write command above:
+
+```text
+{"step": "build"}
+"passed"
+
+Demo complete
+```
+
+MemoBox skips blank lines, keeps JSON objects, wraps other JSON values (including strings) in `value`, and wraps plain text in `text`. The resulting `.memobox/traces/<id>.jsonl` contains:
+
+```jsonl
+{"step": "build"}
+{"value": "passed"}
+{"text": "Demo complete"}
+```
+
+The lightweight index excludes trace contents. Separate storage does not redact sensitive data or restrict access. Review the file before importing it.
+
 Read the memory index directly:
 
 ```bash

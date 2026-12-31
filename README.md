@@ -170,6 +170,25 @@ memobox --store .memobox write \
   --decision "Directory reads must never open raw traces by default."
 ```
 
+如需附上原始记录作为佐证，可将以下虚构示例保存为 UTF-8 编码的 `trace.txt`，并在上面的写入命令末尾加上 `--raw-trace-file trace.txt`：
+
+```text
+{"step": "build"}
+"passed"
+
+Demo complete
+```
+
+MemoBox 会跳过空行，保留 JSON 对象，将其他 JSON 值（包括字符串）放入 `value` 字段，将普通文本放入 `text` 字段。生成的 `.memobox/traces/<id>.jsonl` 内容如下：
+
+```jsonl
+{"step": "build"}
+{"value": "passed"}
+{"text": "Demo complete"}
+```
+
+轻量索引不包含原始记录的内容。分开存储不会自动脱敏，也不会限制访问。导入前请检查文件内容。
+
 直接读取记忆索引：
 
 ```bash
