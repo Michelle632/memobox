@@ -63,6 +63,30 @@ def test_open_mail_and_raw_trace_are_explicit(tmp_path: Path) -> None:
     assert store.open_raw_trace("missing") == []
 
 
+@pytest.mark.parametrize("status", ["inbox", "pinned", "archived", "stale", "needs_review"])
+@pytest.mark.parametrize("as_json", [False, True])
+def test_cli_status_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], status: str, as_json: bool
+) -> None:
+    store = JsonMemoBoxStore(tmp_path)
+    mail = make_mail(1, status="pinned" if status == "inbox" else "inbox")
+    store.add_mail(mail)
+    args = ["--store", str(tmp_path), "status", mail.id, status]
+    if as_json:
+        args.append("--json")
+
+    assert main(args) == 0
+    output = capsys.readouterr().out
+    entry = store.get_index_entry(mail.id)
+    assert entry.status == store.open_mail(mail.id).status == status
+    if as_json:
+        assert json.loads(output) == entry.to_dict()
+        assert mail.context not in output
+        assert mail.decisions[0] not in output
+    else:
+        assert output == f"{mail.id}\t{status}\n"
+
+
 def test_status_update_persists_to_index_and_body(tmp_path: Path) -> None:
     store = JsonMemoBoxStore(tmp_path / "memobox")
     store.add_mail(make_mail(1))
